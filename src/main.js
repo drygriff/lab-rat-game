@@ -272,7 +272,7 @@ function menu(page) {
         `<h3>Find three quirks in each artifact.</h3><p class="desc">Grab the glowing cube. Try heating it, then switch to paws and throw it. New discoveries earn cheese for the whole lab.</p>
     <ul class="controls">${guide.map(([key, action]) => `<li><kbd>${key}</kbd>${action}</li>`).join('')}</ul>
     <p>Use the spring tool on two objects to connect them. Repeat to detach. Jump to wriggle free if another rat picks you up.</p>
-    <p>Run on the big wheel to earn cheese, or land a basketball through the hoop. Recall a floating artifact from its field note.</p><p>Order free specimens at the chute or in the shop. Lab gear can break on hard impacts.</p>
+    <p>Walk up the wheel ramp and run left or right to earn cheese, or land a basketball through the hoop. Recall a floating artifact from its field note.</p><p>Order free specimens at the chute or in the shop. Lab gear can break on hard impacts.</p>
     <p>Host a room and share the code with up to three friends. The host keeps the save.</p>
     <div class="stack" style="margin-top:1em">${btn('close', 'Got it', 'check', 'yellow')}</div>`,
       )
@@ -617,6 +617,7 @@ function drawHUD() {
     if (power)
       text += `<div class="next">${touch ? 'Power' : 'F'}  ${target.fuse > 0 ? Math.ceil(target.fuse) + 's!' : power + (target.kind === 'bomb' ? '' : target.on ? ' off' : ' on')} • ${Math.max(0, target.hp)}% intact</div>`
   } else if (me.link) text = 'Choose a second object'
+  else if (me.inWheel) text = me.wheeling ? 'Running the wheel' : 'Run left or right to spin the wheel'
   else if (!discovered()) text = 'Find the glowing mint cube'
   set($('#target'), text)
   const keys = hold
@@ -632,7 +633,7 @@ function drawHUD() {
         ['Click', aim.tool ? tools[aim.tool][2] : 'Grab'],
         ['N', 'Field notes'],
       ]
-  set($('#keys'), keys.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join(''))
+  set($('#keys'), !hold && !aim.tool ? '' : keys.map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join(''))
 }
 function send(action, item) {
   if (!mode || !me) return

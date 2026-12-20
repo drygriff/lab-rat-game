@@ -1,6 +1,6 @@
 // All dimensions in lab units. +Y is up and the dispenser is north (-Z).
-export const WIDTH = 12,
-  DEPTH = 10,
+export const WIDTH = 21,
+  DEPTH = 17,
   ROOF = 9,
   MAX_ITEMS = 45
 export const colors = ['#9c969e', '#c78952', '#6d7183', '#f0e1cc', '#d6a098', '#947ac7']
@@ -12,29 +12,33 @@ export const tools = [
   ['UV lamp', 'bulb', 'Illuminate'],
   ['Spring', 'spring', 'Link'],
 ]
+export const wheel = { x: -13, y: 3.3, z: -11, radius: 2.6, segments: 32 }
+export function specimenScale(seed) {
+  return seed === 0 ? 0.68 : 0.4 + 0.62 * random(seed ^ 0x51a77)() ** 1.55
+}
 export const stations = [
-  { id: 'hatch', x: 0, z: -8.16, y: 1.3, label: 'Specimen chute', action: 'New artifact' },
-  { id: 'shop', x: 6.8, z: -7.9, y: 1.25, label: 'Lab supplies', action: 'Shop' },
-  { id: 'light', x: -4.2, z: -8.5, y: 1.2, label: 'Light switch', action: 'Toggle lights' },
+  { id: 'hatch', x: 0, z: -15.16, y: 1.3, label: 'Specimen chute', action: 'New artifact' },
+  { id: 'shop', x: 10.8, z: -14.9, y: 1.25, label: 'Lab supplies', action: 'Shop' },
+  { id: 'light', x: -4.2, z: -15.5, y: 1.2, label: 'Light switch', action: 'Toggle lights' },
 ]
 // Center, size, rotation around X. Also used for camera obstruction.
 export const blocks = [
-  [0, 1.45, -8.83, 4, 2.9, 1.7, 0, 'hatch'],
-  [6.8, 1.33, -8.5, 3.5, 2.66, 2.25, 0, 'shop'],
-  [-4.2, 1, -9, 1.2, 2, 1.3, 0, 'light'],
-  [-8.3, 0.35, -6, 5.6, 0.7, 2.4, 0, 'wheel'],
-  [-8.3, 3.32, -6.7, 5.6, 5.5, 1, 0, 'disk'],
-  [-9.9, 0.9, 1.6, 3.4, 1.8, 4, 0, 'crate'],
-  [-9.9, 1.6, 5.4, 3.5, 3.2, 3.6, 0, 'crate'],
-  [-6.7, 1.6, 6.4, 2.8, 3.2, 2.6, 0, 'crate'],
-  [-6.7, 1.5, 2, 2.5, 0.24, 7, -0.465, 'ramp'],
-  [7.6, 0.82, 7.4, 3.5, 1.64, 3.5, 0, 'crate'],
-  [10.4, 1.68, 7.3, 2.05, 3.36, 3.35, 0, 'crate'],
-  [4.1, 0.81, 8.2, 3.5, 1.62, 2.1, 0, 'crate'],
-  [4.1, 0.69, 5.24, 2.38, 0.22, 4.1, -0.387, 'ramp'],
-  [11.55, 3.3, -1, 0.5, 2.2, 3.8, 0, 'basket'],
+  [0, 1.45, -15.83, 4, 2.9, 1.7, 0, 'hatch'],
+  [10.8, 1.33, -15.5, 3.5, 2.66, 2.25, 0, 'shop'],
+  [-4.2, 1, -16, 1.2, 2, 1.3, 0, 'light'],
+  [wheel.x, 0.26, wheel.z, 5.7, 0.52, 2.1, 0, 'wheel'],
+  [wheel.x, 0.38, wheel.z + 2.12, 2.25, 0.14, 2.86, 0.29, 'ramp'],
+  [-16.9, 0.9, 7.6, 3.4, 1.8, 4, 0, 'crate'],
+  [-16.9, 1.6, 11.4, 3.5, 3.2, 3.6, 0, 'crate'],
+  [-13.7, 1.6, 12.4, 2.8, 3.2, 2.6, 0, 'crate'],
+  [-13.7, 1.5, 8, 2.5, 0.24, 7, -0.465, 'ramp'],
+  [14.6, 0.82, 13.4, 3.5, 1.64, 3.5, 0, 'crate'],
+  [17.4, 1.68, 13.3, 2.05, 3.36, 3.35, 0, 'crate'],
+  [11.1, 0.81, 14.2, 3.5, 1.62, 2.1, 0, 'crate'],
+  [11.1, 0.69, 11.24, 2.38, 0.22, 4.1, -0.387, 'ramp'],
+  [WIDTH - 0.45, 3.3, -1, 0.5, 2.2, 3.8, 0, 'basket'],
 ]
-export const ring = [10.25, 3, -1]
+export const ring = [WIDTH - 1.75, 3, -1]
 export const catalog = {
   artifact: ['Mystery artifact', 0, 'cube', 'Three quirks to discover.'],
   ball: ['Basketball', 8, 'ball', 'Shoot through the hoop for cheese!'],

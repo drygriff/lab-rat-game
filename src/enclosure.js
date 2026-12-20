@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random, blocks, ring } from './lab.js'
+import { random, blocks, ring, WIDTH, DEPTH, wheel as drum } from './lab.js'
 import {
   ink,
   metal,
@@ -56,14 +56,14 @@ function floor(scene, rng) {
         }
     }
   })
-  const wood = plane(scene, tex, 0, -0.012, 0, 25, 21, true)
+  const wood = plane(scene, tex, 0, -0.012, 0, WIDTH * 2 + 1, DEPTH * 2 + 1, true)
   wood.rotation.x = -Math.PI / 2
   wood.material.transparent = false
   wood.material.depthWrite = true
   const map = bitmap(1536, 1152, (c, w, h) => {
     c.fillStyle = '#2c8b88'
     c.fillRect(0, 0, w, h)
-    c.strokeStyle = '#b2e5bd46'
+    c.strokeStyle = '#b2e5bd25'
     c.lineWidth = 2
     for (let i = 0; i <= 32; i++) {
       c.beginPath()
@@ -73,7 +73,7 @@ function floor(scene, rng) {
       c.lineTo(w, i * 48)
       c.stroke()
     }
-    c.strokeStyle = '#ceffe28a'
+    c.strokeStyle = '#ceffe24a'
     c.lineWidth = 5
     c.strokeRect(28, 28, w - 56, h - 56)
     for (let i = 0; i < 126; i++) {
@@ -192,19 +192,19 @@ function cage(g, rng) {
   for (let side = 0; side < 4; side++) {
     const frame = group(g)
     frame.rotation.y = (side * Math.PI) / 2
-    const d = side % 2 ? 12 : 10,
-      w = side % 2 ? 20 : 24
+    const d = side % 2 ? WIDTH : DEPTH,
+      w = side % 2 ? DEPTH * 2 : WIDTH * 2
     box(frame, blue, 0, 0.67, -d - 0.25, w + 0.4, 1.36, 0.46, 0.08)
     box(frame, teal, 0, 1.13, -d - 0.198, w + 0.4, 0.34, 0.51, 0.048)
     for (const h of [1.31, 4.92, 8.91]) {
       box(frame, metal, 0, h, -d - 0.153, w + 0.26, 0.164, 0.227, 0.043)
       box(frame, silver, 0, h + 0.063, -d - 0.153, w + 0.26, 0.059, 0.256)
     }
-    for (let i = 0; i <= w; i++) cyl(frame, metal, i - w / 2, 5, -d - 0.16, i % 6 ? 0.071 : 0.126, 8.6, 8)
-    for (let j = 0; j < 3; j++) {
-      box(frame, 0x436577, 0, 1.47 + j * 4, -d - 4, 37, 0.29, 4.6)
+    for (let i = 0; i <= w; i += 2) cyl(frame, metal, i - w / 2, 5, -d - 0.16, i % 6 ? 0.071 : 0.126, 8.6, 8)
+    for (let j = 0; j < 2; j++) {
+      box(frame, 0x436577, 0, 1.47 + j * 4, -d - 4, w + 8, 0.29, 4.6)
       for (let i = 0; i < 7; i++) {
-        const bottle = group(frame, (i - 3) * 4.17 + rng() * 1.32, 1.6 + j * 4, -d - 3.82)
+        const bottle = group(frame, (i - 3) * 6.17 + rng() * 1.32, 1.6 + j * 4, -d - 3.82)
         const color = [0x59d6cf, 0x5991bd, 0xff8464, 0xe4ac61, 0xa483eb, 0x97dab8][Math.floor(rng() * 6)]
         const r = 0.72 + rng() * 0.52,
           h = rng() * 1.31 + 1.39
@@ -215,24 +215,25 @@ function cage(g, rng) {
       }
     }
   }
-  for (let i = 0; i < 24; i++) cyl(g, metal, i - 11.5, 9.33, 0, 0.066, 20, 8).rotation.x = Math.PI / 2
-  for (let i = 0; i < 96; i++) {
+  for (let i = 0; i < WIDTH; i++)
+    cyl(g, metal, i * 2 - WIDTH + 1, 9.33, 0, 0.05, DEPTH * 2, 8).rotation.x = Math.PI / 2
+  for (let i = 0; i < 40; i++) {
     const side = i % 4
     const p = group(g)
     p.rotation.y = (side * Math.PI) / 2
     box(
       p,
       i % 3 ? tape : cream,
-      (rng() - 0.5) * (side % 2 ? 18 : 22),
+      (rng() - 0.5) * (side % 2 ? DEPTH * 2 : WIDTH * 2),
       0.055,
-      -(side % 2 ? 12 : 10) + rng() * 1.25,
+      -(side % 2 ? WIDTH : DEPTH) + rng() * 1.25,
       0.12 + rng() * 0.33,
       0.058,
       0.18 + rng() * 0.31,
     ).rotation.set(rng() * 0.6, rng() * 3, rng() * 0.5)
   }
   // pinned research sketches and sticky notes
-  const pin = group(g, 1.81, 6.18, -10.37)
+  const pin = group(g, 1.81, 6.18, -DEPTH - 0.37)
   pin.rotation.z = -0.033
   box(pin, chocolate, 0, 0, 0, 7.35, 3.52, 0.21)
   box(pin, cork, 0, 0, 0.167, 7.09, 3.23, 0.19)
@@ -249,11 +250,11 @@ function cage(g, rng) {
 }
 
 function wheel(scene, g) {
-  const w = group(scene, -8.3, 3.27, -5.62)
-  for (let i = 0; i < 26; i++) {
+  const w = group(scene, drum.x, drum.y, drum.z)
+  for (let i = 0; i < drum.segments; i++) {
     const p = group(w)
-    p.rotation.z = (i * Math.PI) / 13
-    box(p, i % 2 ? 0xfe8550 : 0xec6441, 0, 2.6, 0, 0.54, 0.126, 1.58, 0.054)
+    p.rotation.z = (i * Math.PI * 2) / drum.segments
+    box(p, i % 2 ? 0xfe8550 : 0xec6441, 0, drum.radius, 0, 0.49, 0.18, 1.58, 0.054)
     box(p, cream, 0, 2.51, 0, 0.133, 0.084, 1.41, 0.033)
   }
   for (const s of [-1, 1]) tor(w, red, 0, 0, s * 0.82, 2.616, 0.154)
@@ -261,8 +262,10 @@ function wheel(scene, g) {
     box(w, red, 0, 0, -0.77, 5.118, 0.267, 0.161, 0.064).rotation.z = (i * Math.PI) / 3
   cyl(w, yellow, 0, 0, -0.661, 0.43, 0.561).rotation.x = Math.PI / 2
   cyl(w, metal, 0, 0, -0.34, 0.261, 0.153, 6).rotation.x = Math.PI / 2
-  box(g, teal, -8.3, 0.34, -6, 5.65, 0.682, 2.47, 0.149)
-  for (const s of [-1, 1]) rod(g, blue, [-8.3, 3.27, -6.65], [-8.3 + s * 2.36, 0.49, -6.65], 0.27)
+  cyl(w, 0xc9533a, 0, 0, -0.91, drum.radius, 0.08, 32).rotation.x = Math.PI / 2
+  box(g, teal, drum.x, 0.26, drum.z, 5.7, 0.52, 2.1, 0.1)
+  for (const s of [-1, 1])
+    rod(g, blue, [drum.x, drum.y, drum.z - 1.2], [drum.x + s * 2.36, 0.49, drum.z - 1.2], 0.27)
   batch(w)
   return w
 }
@@ -290,7 +293,7 @@ function obstacles(g) {
       for (const s of [-1, 1]) box(ramp, red, s * (w / 2 - 0.12), h / 2, 0, 0.14, 0.065, d)
     }
   }
-  const goal = group(g, 11.55, 3.3, -1)
+  const goal = group(g, WIDTH - 0.45, 3.3, -1)
   goal.rotation.y = -Math.PI / 2
   box(goal, red, 0, 0, 0, 3.8, 2.2, 0.42, 0.133)
   box(goal, cream, 0, 0, 0.22, 3.59, 1.989, 0.117, 0.05)
@@ -303,10 +306,10 @@ function obstacles(g) {
     for (const s of [-1, 1])
       rod(g, cream, pt((i * Math.PI) / 7, 3, 0.93), pt(((i + s * 1.5) * Math.PI) / 7, 2.01, 0.585), 0.022, 6)
   }
-  tor(g, cream, 10.25, 2.01, -1, 0.585, 0.022).rotation.x = Math.PI / 2
-  tor(g, cream, 10.25, 0.01, -1, 1.35, 0.043).rotation.x = Math.PI / 2
+  tor(g, cream, ring[0], 2.01, -1, 0.585, 0.022).rotation.x = Math.PI / 2
+  tor(g, cream, ring[0], 0.01, -1, 1.35, 0.043).rotation.x = Math.PI / 2
   // bottle clipped to the cage
-  const feeder = group(g, -11.86, 3.5, -0.3)
+  const feeder = group(g, -WIDTH + 0.14, 3.5, -0.3)
   cyl(feeder, 0x60c4e8, 0, 1.36, 0, 1.05, 4.81)
   cyl(feeder, 0x97eafb, 0, 3.036, 0, 1.071, 1.472)
   for (const h of [-1.034, 3.91]) cyl(feeder, red, 0, h, 0, 1.152, 0.392)
@@ -320,8 +323,8 @@ export function enclosure(scene) {
   const g = group(scene),
     outer = group(scene)
   floor(g, rng)
-  hatch(g)
-  computer(g)
+  hatch(group(g, 0, 0, 10 - DEPTH))
+  computer(group(g, 4, 0, 10 - DEPTH))
   cage(outer, rng)
   obstacles(g)
   const w = wheel(scene, g)
@@ -346,8 +349,8 @@ export function enclosure(scene) {
     }),
   )
   scene.add(dust)
-  return (t, fast) => {
-    w.rotation.z += fast ? 0.056 : 0.002
+  return (t, angle) => {
+    w.rotation.z = angle || 0
     dust.position.y = Math.sin(t * 0.42) * 0.34
   }
 }

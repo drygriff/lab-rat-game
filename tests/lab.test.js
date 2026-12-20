@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Lab } from '../src/sim.js'
-import { effects, conditions, specimen, MAX_ITEMS, ring } from '../src/lab.js'
+import {
+  effects,
+  conditions,
+  specimen,
+  MAX_ITEMS,
+  ring,
+  WIDTH,
+  DEPTH,
+  wheel,
+  specimenScale,
+} from '../src/lab.js'
 function lab() {
   const l = new Lab()
   for (const id of [...l.things.keys()]) if (id !== 1) l.remove(id)
@@ -14,7 +24,10 @@ const go = (l, n = 1) => {
 const command = (l, action, fields = {}) =>
   l.input('host', { action, pitch: -0.276, reach: 2.06, firstPerson: true, ...fields })
 test('walking and sprinting reach full speed on the floor and keep it through a jump', () => {
-  for (const [run, speed] of [[false, 5.4], [true, 8]]) {
+  for (const [run, speed] of [
+    [false, 5.4],
+    [true, 8],
+  ]) {
     const l = lab()
     l.remove(1)
     const rat = l.rats.get('host')
@@ -33,6 +46,46 @@ test('walking and sprinting reach full speed on the floor and keep it through a 
     assert.ok(rat.o.y > 1)
     assert.ok(Math.abs(-rat.b.velocity.z - speed) < 0.25)
   }
+})
+test('the wheel blocks passage, runs from tread contact and lets the rat exit', () => {
+  const l = lab(),
+    p = l.rats.get('host')
+  p.b.position.set(wheel.x, 0.5, wheel.z + 5)
+  const move = (x, z, n) => {
+    for (let i = 0; i < n; i++) {
+      l.input('host', { x, z })
+      l.step()
+    }
+  }
+  move(0, -1, 90)
+  assert.ok(p.o.inWheel && p.o.z > wheel.z - 0.5)
+  assert.equal(l.wheelAngle, 0)
+  move(1, 0, 210)
+  assert.ok(l.wheelAngle < -5 && Math.abs(p.o.x - wheel.x) < 1)
+  assert.equal(l.money, 65)
+  const angle = l.wheelAngle
+  move(-1, 0, 90)
+  assert.ok(l.wheelAngle > angle)
+  move(0, 1, 90)
+  assert.ok(!p.o.inWheel && p.o.z > wheel.z + 4)
+  const ball = l.spawn('ball', wheel.x - 4, wheel.y, wheel.z)
+  ball.b.velocity.x = 10
+  go(l, 18)
+  assert.ok(ball.o.x < wheel.x - wheel.radius)
+})
+test('artifact sizes vary, match collisions and survive saving far from the center', () => {
+  const l = lab()
+  const sizes = new Set()
+  for (let i = 10; i < 20; i++) {
+    const t = l.spawn('artifact', 17, 1, i - 15, i)
+    sizes.add(t.r)
+    assert.equal(t.r, 0.51 * specimenScale(i))
+  }
+  assert.equal(sizes.size, 10)
+  const loaded = new Lab(l.save())
+  go(loaded, 5)
+  assert.ok(loaded.things.get(15).o.x > 15)
+  assert.equal(loaded.things.get(15).r, l.things.get(15).r)
 })
 test('10,000 seeds have stable, distinct, fully defined modular rules', () => {
   const combinations = new Set(),
@@ -175,6 +228,6 @@ test('four rats and a crowded lab stay finite and respect the item limit', () =>
   }
   for (const o of l.snapshot().objects) {
     assert.ok([o.x, o.y, o.z, ...o.q].every(Number.isFinite))
-    assert.ok(o.x < 13 && o.z < 11 && o.y < 10)
+    assert.ok(Math.abs(o.x) < WIDTH + 0.5 && Math.abs(o.z) < DEPTH + 0.5 && o.y < 10)
   }
 })

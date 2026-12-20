@@ -1,6 +1,8 @@
 import * as C from 'cannon-es'
 import {
   WIDTH,
+  wheel,
+  specimenScale,
   DEPTH,
   ROOF,
   MAX_ITEMS,
@@ -31,20 +33,20 @@ const at = (o, b) => {
 }
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1
 const START = [
-  ['artifact', 0, 1, 2.5, 0],
-  ['artifact', -3.8, 0.8, -2],
-  ['artifact', 3.7, 1, -3.6],
-  ['red', -3, 1, 1],
-  ['box', -4, 1, 1],
-  ['box', -3.5, 2.5, 1],
-  ['spring', -4.3, 0.3, 4.5],
-  ['ball', 4.3, 1, 0.5],
-  ['ball', 8, 0.6, -4],
-  ['fan', -8.7, 0.9, -2.6],
-  ['gravity', 7.7, 1, 3.4],
-  ['box', 4, 0.8, -5.8],
-  ['anvil', -6.4, 1, -3.7],
-  ['balloon', -2, 2, -5.3],
+  ['artifact', 0, 0.36, 2.5, 0],
+  ['artifact', -6.4, 0.8, -4],
+  ['artifact', 6.7, 1, -5],
+  ['red', -8, 1, 5],
+  ['box', -9.25, 1, 5],
+  ['box', -8.6, 2.5, 5],
+  ['spring', -7, 0.3, 10],
+  ['ball', 14, 1, 1],
+  ['ball', 16, 0.6, -4],
+  ['fan', -14, 0.9, -2],
+  ['gravity', 8, 1, 6],
+  ['box', 9, 0.8, -10],
+  ['anvil', -9, 1, -5],
+  ['balloon', -4, 2, -11],
 ]
 export class Lab {
   constructor(save) {
@@ -74,13 +76,30 @@ export class Lab {
       if (r) b.quaternion.setFromEuler(r, 0, 0)
       this.world.addBody(b)
     }
-    wall(0, -0.5, 0, 26, 1, 22)
-    wall(0, ROOF + 0.5, 0, 26, 1, 22)
+    wall(0, -0.5, 0, WIDTH * 2 + 2, 1, DEPTH * 2 + 2)
+    wall(0, ROOF + 0.5, 0, WIDTH * 2 + 2, 1, DEPTH * 2 + 2)
     for (const s of [-1, 1]) {
-      wall(s * (WIDTH + 0.5), 4, 0, 1, 12, 22)
-      wall(0, 4, s * (DEPTH + 0.5), 26, 12, 1)
+      wall(s * (WIDTH + 0.5), 4, 0, 1, 12, DEPTH * 2 + 2)
+      wall(0, 4, s * (DEPTH + 0.5), WIDTH * 2 + 2, 12, 1)
     }
     for (const a of blocks) wall(...a)
+    const { x, y, z, radius, segments } = wheel
+    this.drum = new Body({ type: Body.KINEMATIC, position: new Vec3(x, y, z), material: this.surface })
+    for (let i = 0; i < segments; i++) {
+      const angle = (i * 2 * Math.PI) / segments
+      this.drum.addShape(
+        box(0.535, 0.24, 1.88),
+        new Vec3(-radius * Math.sin(angle), radius * Math.cos(angle), 0),
+        new Quaternion().setFromEuler(0, 0, angle),
+      )
+    }
+    this.drum.addShape(
+      new C.Cylinder(radius, radius, 0.16, segments),
+      new Vec3(0, 0, -0.86),
+      new Quaternion().setFromEuler(Math.PI / 2, 0, 0),
+    )
+    this.world.addBody(this.drum)
+    this.wheelAngle = 0
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8
       this.world.addBody(
@@ -97,7 +116,34 @@ export class Lab {
       this.money = save.money
       this.research = save.research
       for (const s of save.items) {
-        const t = this.spawn(s.kind, s.x, s.y, s.z, s.seed, s.id)
+        // Move legacy starter gear to its new zone once. Preserve custom builds and links.
+        const origin = START[s.id - 1]
+        const oldPositions = [
+          null,
+          null,
+          [-3.8, -2],
+          [3.7, -3.6],
+          [-3, 1],
+          [-4, 1],
+          [-3.5, 1],
+          [-4.3, 4.5],
+          [4.3, 0.5],
+          [8, -4],
+          [-8.7, -2.6],
+          [7.7, 3.4],
+          [4, -5.8],
+          [-6.4, -3.7],
+          [-2, -5.3],
+        ]
+        const old = oldPositions[s.id]
+        const relocate =
+          !save.expanded &&
+          old &&
+          Math.hypot(old[0] - s.x, old[1] - s.z) < 0.6 &&
+          origin?.[0] === s.kind &&
+          !save.links.some((l) => l.includes(s.id))
+        const pos = relocate ? origin.slice(1, 4) : [s.x, s.y, s.z]
+        const t = this.spawn(s.kind, ...pos, s.seed, s.id)
         t.b.quaternion.set(...s.q)
         t.o.on = s.on
         t.o.hp = s.hp
@@ -113,7 +159,7 @@ export class Lab {
     this.events.push({ type, x: round(o.x), y: round(o.y), z: round(o.z), msg, color, to })
   }
   spawn(kind, x, y, z, seed = randomSeed(), id = this.next++) {
-    const r = radii[kind] || 0.48,
+    const r = kind === 'artifact' ? radii.artifact * specimenScale(seed) : radii[kind] || 0.48,
       rat = kind === 'rat'
     const shape =
       kind === 'spring'
@@ -292,9 +338,9 @@ export class Lab {
       this.unstick(itemToMove)
       const b = itemToMove.b
       b.position.set(
-        clamp(p.x - Math.sin(p.yaw) * 2.4, -10.7, 10.7),
+        clamp(p.x - Math.sin(p.yaw) * 2.4, 1.3 - WIDTH, WIDTH - 1.3),
         clamp(p.y + 1, 1.4, 7.4),
-        clamp(p.z - Math.cos(p.yaw) * 2.4, -6.65, 8.7),
+        clamp(p.z - Math.cos(p.yaw) * 2.4, 3.35 - DEPTH, DEPTH - 1.3),
       )
       b.velocity.setZero()
       b.angularVelocity.setZero()
@@ -315,12 +361,12 @@ export class Lab {
         if (this.things.size - this.rats.size >= MAX_ITEMS) return notify('Lab full! Recycle an item with X.')
         const source = this.things.get(p.hold)
         if (item === 'clone' && !source?.spec) return notify('Hold an artifact to copy it')
-        const spot = Math.abs(p.z) > 7.5 ? Math.sign(p.z) * 6.4 : p.z - Math.cos(p.yaw) * 2.65
+        const spot = p.z - Math.cos(p.yaw) * 2.65
         const spawn = this.spawn(
           item === 'clone' ? 'artifact' : item,
-          clamp(p.x - Math.sin(p.yaw) * 2.65, -10.5, 10.5),
+          clamp(p.x - Math.sin(p.yaw) * 2.65, 1.5 - WIDTH, WIDTH - 1.5),
           clamp(p.y + 2, 2, 7.7),
-          clamp(spot, -6.4, 8.5),
+          clamp(spot, 3.6 - DEPTH, DEPTH - 1.5),
           item === 'clone' ? source.o.seed : undefined,
         )
         if (item === 'clone') spawn.o.copy = true
@@ -391,7 +437,7 @@ export class Lab {
     const { o: p, b, input: a } = t
     t.toss = Math.max(0, (t.toss || 0) - dt)
     if (p.owner) {
-      p.wheeling = false
+      p.inWheel = p.wheeling = false
       p.beam = 0
       if (a.jump) {
         this.drop(this.rats.get(p.owner))
@@ -409,8 +455,13 @@ export class Lab {
       b.velocity.z += ((c * a.z - s * a.x) * speed - b.velocity.z) * k
     }
     p.walk = Math.hypot(b.velocity.x, b.velocity.z)
-    p.wheeling =
-      p.x < -5.85 && p.x > -10.72 && p.z < -4.76 && p.z > -6.5 && p.y < 2.15 && Math.hypot(a.x, a.z) > 0.5
+    const stride = (c * a.x + s * a.z) * speed
+    p.inWheel = t.treadUntil >= this.tick && !a.jump && Math.abs(p.z - wheel.z) < 0.97 && p.y < wheel.y - 0.35
+    p.wheeling = p.inWheel && Math.abs(stride) > 1
+    if (p.wheeling) {
+      this.drive -= stride / wheel.radius
+      b.velocity.x += (this.drum.angularVelocity.z * wheel.radius - (p.x - wheel.x) * 2.5) * 0.27
+    }
     if (p.wheeling) {
       p.walk = 6
       t.wheelTime = (t.wheelTime || 0) + dt
@@ -717,6 +768,7 @@ export class Lab {
     this.reverse = Math.max(0, this.reverse - dt)
     this.world.gravity.y = this.reverse ? 8 : -15
     const all = [...this.things.values()]
+    this.drive = 0
     for (const t of this.rats.values()) {
       if (this.tick - t.lastCommand > 60)
         t.input = { ...zero(), yaw: t.o.yaw, pitch: t.o.pitch, tool: t.o.tool }
@@ -743,11 +795,24 @@ export class Lab {
       x.applyForce(n.scale(force))
       y.applyForce(n.scale(-force))
     }
+    this.drum.angularVelocity.z +=
+      (clamp(this.drive, -4, 4) - this.drum.angularVelocity.z) * (this.drive ? 0.18 : 0.035)
+    this.wheelAngle += this.drum.angularVelocity.z * dt
+
     this.world.step(dt)
     for (const contact of this.world.contacts) {
       const { bi, bj, ni } = contact
       if (ni.y < -0.42 && bi.entity?.input) bi.entity.ground = 0.105
       if (ni.y > 0.42 && bj.entity?.input) bj.entity.ground = 0.105
+      const rider = bi === this.drum ? bj.entity : bj === this.drum ? bi.entity : null
+      if (
+        rider?.input &&
+        Math.abs(ni.y) > 0.45 &&
+        rider.o.y < wheel.y &&
+        Math.abs(rider.o.x - wheel.x) < 2.1 &&
+        Math.abs(rider.o.z - wheel.z) < 1
+      )
+        rider.treadUntil = this.tick + 9
       if (bi.entity && bj.entity) {
         bi.entity.touch = bj.entity.touch = 0.2
         for (const [a, b] of [
@@ -765,8 +830,8 @@ export class Lab {
         continue
       }
       if (!(
-        Math.abs(b.position.x) < 12.5 &&
-        Math.abs(b.position.z) < 10.5 &&
+        Math.abs(b.position.x) < WIDTH + 0.5 &&
+        Math.abs(b.position.z) < DEPTH + 0.5 &&
         b.position.y > -0.6 &&
         b.position.y < 9.6
       )) {
@@ -786,6 +851,7 @@ export class Lab {
     })
     return {
       tick: this.tick,
+      wheelAngle: this.wheelAngle,
       objects,
       links: this.links,
       money: this.money,
@@ -799,6 +865,7 @@ export class Lab {
     const { objects, links, money, hoops, light, research } = this.snapshot()
     return {
       version: 1,
+      expanded: true,
       items: objects.filter((o) => o.kind !== 'rat'),
       links,
       money,

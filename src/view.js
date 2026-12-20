@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Hands } from './hands.js'
 import { enclosure } from './enclosure.js'
 import { prop, bitmap, plane, sign, box, light, group } from './models.js'
-import { blocks, clamp, radii } from './lab.js'
+import { blocks, clamp, radii, WIDTH, DEPTH, specimenScale } from './lab.js'
 const vec = (x, y, z) => new T.Vector3(x, y, z)
 const bounds = blocks
   .filter((a) => a[7] !== 'ramp')
@@ -51,10 +51,10 @@ export class View {
     scene.fog = new T.FogExp2(0xffdcb9, 0.031)
     this.camera = new T.PerspectiveCamera(58, 1, 0.042, 68)
     const sun = (this.sun = new T.DirectionalLight(0xffebcb, 2.12))
-    sun.position.set(7, 14, -4)
+    sun.position.set(14, 28, -8)
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
-    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.1, far: 42 })
+    Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 0.1, far: 72 })
     sun.shadow.normalBias = 0.024
     sun.shadow.bias = -0.0003
     sun.shadow.radius = 3
@@ -80,10 +80,10 @@ export class View {
     this.outline.matrixAutoUpdate = true
     this.outline.geometry.computeBoundingSphere()
     this.outline.material.transparent = true
-    this.outline.material.opacity = 0.72
+    this.outline.material.opacity = 0.38
     scene.add(this.outline)
     this.sparks = group(scene)
-    for (let i = 0; i < 11; i++)
+    for (let i = 0; i < 5; i++)
       box(this.sparks, light(i % 2 ? 0x8cffe1 : 0xffffb2), 0, 0, 0, 0.045, 0.045, 0.045)
   }
   resize(opts) {
@@ -140,15 +140,13 @@ export class View {
     this.fill.intensity = bright ? 0.66 : 0.23
     scene.fog.color.set(bright ? 0xffdfb8 : 0x1e2356)
     scene.background.copy(scene.fog.color)
-    this.room(
-      t,
-      state.objects.some((o) => o.wheeling),
-    )
+    this.room(t, state.wheelAngle)
     let selected
     for (const o of state.objects) {
       const rat = o.kind === 'rat',
         mine = o.id === me.id,
-        r = radii[o.kind] || 0.52
+        baseSize = o.kind === 'artifact' ? specimenScale(o.seed) : 1,
+        r = (radii[o.kind] || 0.52) * baseSize
       const pos = vec(o.x, o.y, o.z)
       if (!nodes.has(o.id)) {
         const m = prop(o)
@@ -164,7 +162,7 @@ export class View {
       if (rat) m.rotation.y = mine ? aim.yaw : o.yaw
       else {
         m.quaternion.slerp(new T.Quaternion().fromArray(o.q).normalize(), alpha)
-        m.scale.set(o.scale, o.scale * o.tall, o.scale)
+        m.scale.set(o.scale, o.scale * o.tall, o.scale).multiplyScalar(baseSize)
       }
       m.userData.pose?.(o, t)
       let ground = 0
@@ -211,7 +209,7 @@ export class View {
     if (this.outline.visible) {
       this.outline.position.copy(selected.position)
       this.outline.quaternion.copy(selected.quaternion)
-      const d = (radii[target.kind] || 0.55) * 2.27 * target.scale
+      const d = (radii[target.kind] || 0.55) * 2.12 * selected.scale.x
       this.outline.scale.set(d, (target.kind === 'spring' ? d * 0.33 : d) * target.tall, d)
     }
     for (const [a, b] of state.links) {
@@ -287,8 +285,8 @@ export class View {
         if (p && !b.containsPoint(center)) offset = Math.min(offset, Math.max(0, p.distanceTo(center) - 0.08))
       }
       for (const [axis, limit] of [
-        ['x', 11.54],
-        ['z', 9.54],
+        ['x', WIDTH - 0.46],
+        ['z', DEPTH - 0.46],
       ]) {
         if (Math.abs(right[axis]) > 0.001)
           offset = Math.min(
@@ -305,8 +303,8 @@ export class View {
         if (p && !b.containsPoint(center)) range = Math.min(range, p.distanceTo(center))
       }
       for (const [axis, limit] of [
-        ['x', 11.72],
-        ['z', 9.72],
+        ['x', WIDTH - 0.28],
+        ['z', DEPTH - 0.28],
         ['y', 8.8],
       ]) {
         if (Math.abs(dir[axis]) > 0.001) {
@@ -331,6 +329,7 @@ export class View {
     }
     this.renderer.clear()
     this.renderer.render(scene, camera)
-    if (this.firstPerson) this.hands.update(this.renderer, me, aim.tool, bright, t, dt)
+    if (this.firstPerson && (me.hold || aim.tool))
+      this.hands.update(this.renderer, me, aim.tool, bright, t, dt)
   }
 }
