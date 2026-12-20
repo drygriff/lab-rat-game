@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Lab Rats</title><meta name="theme-color" content="#163338">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext y='32' font-size='34'%3E%F0%9F%A7%80%3C/text%3E%3C/svg%3E">
+<style>/*style*/</style></head>
+<body>
+<div id="world"></div>
+<main id="title">
+ <div class="motes"></div>
+ <div id="home">
+  <div id="logo"><!--logo--></div>
+  <nav>
+   <button class="big yellow" data-do="solo"><i data-icon="play"></i><span>Play Solo</span></button>
+   <button class="big" data-do="host"><i data-icon="group"></i><span>Host Game</span></button>
+   <button class="big" data-do="join"><i data-icon="enter"></i><span>Join Game</span></button>
+  </nav>
+ </div>
+ <div class="corner"><button data-do="sound" aria-label="Sound" title="Sound"></button><button data-do="settings" aria-label="Settings" title="Settings"><i data-icon="gear"></i></button></div>
+ <footer>v0.1.0</footer>
+ <button class="help" data-do="help"><i data-icon="help"></i>How to Play</button>
+</main>
+<section id="hud" hidden>
+ <div id="stats"></div>
+ <div id="hint"></div>
+ <div id="cross"></div>
+ <div id="target"></div>
+ <div id="tools"></div>
+ <div id="keys"></div>
+ <div id="touch"><div id="stick"><div></div></div><div id="pad"></div></div>
+ <div id="popups"></div>
+</section>
+<div id="overlay" hidden><section role="dialog" aria-modal="true" id="panel"></section></div>
+<div id="toast" role="status" hidden></div>
+<script>/*code*/</script>
+</body></html>
