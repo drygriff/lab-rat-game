@@ -51,6 +51,10 @@ export class Lab {
     this.world = new C.World({ gravity: new Vec3(0, -15, 0) })
     this.world.broadphase = new C.SAPBroadphase(this.world)
     this.world.defaultContactMaterial.friction = 0.4
+    // Cannon multiplies the two material coefficients. The rat controller
+    // handles braking itself, so surface friction must not fight its velocity.
+    this.surface = new C.Material({ friction: Math.sqrt(0.4) })
+    this.paws = new C.Material({ friction: 0 })
     this.world.defaultContactMaterial.restitution = 0.09
     this.things = new Map()
     this.links = []
@@ -66,6 +70,7 @@ export class Lab {
     this.reverse = 0
     const wall = (x, y, z, w, h, d, r = 0) => {
       const b = new Body({ shape: box(w, h, d), position: new Vec3(x, y, z), collisionFilterGroup: 1 })
+      b.material = this.surface
       if (r) b.quaternion.setFromEuler(r, 0, 0)
       this.world.addBody(b)
     }
@@ -80,6 +85,7 @@ export class Lab {
       const a = (i * Math.PI) / 8
       this.world.addBody(
         new Body({
+          material: this.surface,
           shape: new C.Sphere(0.082),
           position: new Vec3(ring[0] + 0.93 * Math.cos(a), ring[1], ring[2] + 0.93 * Math.sin(a)),
         }),
@@ -140,9 +146,10 @@ export class Lab {
       linearDamping: 0.14,
       angularDamping: 0.43,
       fixedRotation: rat,
+      material: rat ? this.paws : this.surface,
       collisionFilterGroup: rat ? 2 : 4,
     })
-    if (kind === 'ball') b.material = new C.Material({ friction: 0.45, restitution: 0.69 })
+    if (kind === 'ball') b.material = new C.Material({ friction: Math.sqrt(0.4), restitution: 0.69 })
     if (kind === 'balloon') b.linearDamping = 0.7
     if (kind === 'artifact') {
       o.seed = seed

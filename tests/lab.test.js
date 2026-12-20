@@ -13,6 +13,27 @@ const go = (l, n = 1) => {
 }
 const command = (l, action, fields = {}) =>
   l.input('host', { action, pitch: -0.276, reach: 2.06, firstPerson: true, ...fields })
+test('walking and sprinting reach full speed on the floor and keep it through a jump', () => {
+  for (const [run, speed] of [[false, 5.4], [true, 8]]) {
+    const l = lab()
+    l.remove(1)
+    const rat = l.rats.get('host')
+    go(l, 20)
+    l.input('host', { z: -1, run })
+    go(l, 26)
+    assert.ok(rat.ground > 0)
+    assert.ok(Math.abs(-rat.b.velocity.z - speed) < 0.15)
+    l.input('host', {})
+    go(l, 16)
+    assert.ok(Math.abs(rat.b.velocity.z) < 0.1)
+    l.input('host', { z: -1, run })
+    go(l, 26)
+    l.input('host', { z: -1, run, jump: true })
+    go(l, 14)
+    assert.ok(rat.o.y > 1)
+    assert.ok(Math.abs(-rat.b.velocity.z - speed) < 0.25)
+  }
+})
 test('10,000 seeds have stable, distinct, fully defined modular rules', () => {
   const combinations = new Set(),
     triggers = new Set(),
